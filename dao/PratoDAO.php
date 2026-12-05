@@ -1,65 +1,27 @@
 <?php
-// localhost/restaurantelegal/api/prato/getall.php
+namespace API\dao;
  
-// Headers obrigatórios
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
+use PDO;
  
-// Incluir arquivos de banco de dados e modelo
-require_once '../../Config/Database.php';
-require_once '../../DAO/PratoDAO.php';
+class PratoDAO { //Implementação da classe PratoDAO
  
-use API\Config\Database;
-use API\DAO\PratoDAO;
- 
-// Instanciar o objeto Database e obter a conexão
-$database = new Database();
-$db = $database->conectar();
- 
-// Instanciar o objeto Pizza
-$pratoDAO = new PratoDAO($db);
- 
-try {
-    //colocar para demonstrar erro com coluna errada mas lá no método read em pizza
-    // Chamar o método getall() para buscar as pizzas
-    $stmt = $pratoDAO->getall();
-    $num = $stmt->rowCount();
- 
-    // Verificar se mais de 0 registros foram encontrados
-    if ($num > 0) {
-        // Array de pratos
-        $pratos_arr = array();
- 
-        // Percorrer o resultado da consulta
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            // A função extract transforma $row['nome'] em apenas $nome            
- 
-            $prato_item = array(
-                "idPrato" => $row['idPrato'],
-                "nomePrato" => $row['nomePrato'],
-                "descricao" => $row['descricao'],
-                "preco" => $row['preco']
-            );
- 
-            array_push($pratos_arr, $prato_item);
-        }
- 
-        // Definir o código de resposta como 200 OK
-        http_response_code(200);
- 
-        // Mostrar os dados das pizzas em formato JSON
-        echo json_encode($pratos_arr);
-    } else {
-        // Se nenhuma pizza for encontrada, definir o código de resposta como 404 Not Found
-        http_response_code(404);
- 
-        // Informar ao usuário que nenhuma pizza foi encontrada
-        echo json_encode(
-            array("Mensagem" => "Nenhuma prato encontrado.")
-        );
+    private PDO $db;
+    private string $tabela = "pratos"; // Nome da tabela no banco de dados
+   
+    public function __construct(PDO $conexao) {
+        $this->db = $conexao;
     }
-} catch (PDOException $e) {
-    echo json_encode(array("Erro de Banco de Dados: " => $e->getMessage()));
-} catch (Throwable $e) {
-    echo json_encode(array("Erro: " => $e->getMessage()));
+ 
+    //Metodo da API
+    public function getall() {
+        $query = "SELECT idPrato, nomePrato, descricao, preco FROM " . $this->tabela; //Monta a query SQL para selecionar todos os pratos da tabela.
+ 
+        $stmt = $this->db->prepare($query); //Prepara a query para execução, protegendo contra SQL Injection.
+        //SQL Injection é um ataque em que alguém insere comandos SQL maliciosos em campos de entrada de uma aplicação para manipular o banco de dados, podendo roubar, alterar ou apagar informações.
+ 
+        $stmt->execute(); //Executa a query preparada no banco de dados.
+ 
+        return $stmt; //Retorna o objeto PDOStatement que contém os resultados da consulta, permitindo que o chamador percorra os resultados.
+    }
 }
+?>
